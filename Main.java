@@ -96,67 +96,84 @@ public class Main {
         return node;
     }
 
-    // MIN VALUE NODE
-    static Node minValueNode(Node node) {
-        Node current = node;
-        while (current.left != null)
-            current = current.left;
-        return current;
-    }
+    // MAX VALUE NODE (for left subtree)
+static Node maxValueNode(Node node) {
+    Node current = node;
+    while (current.right != null)
+        current = current.right;
+    return current;
+}
 
-    // DELETE
-    static Node delete(Node root, int key) {
-        if (root == null)
-            return root;
+// DELETE (DRIFT RULE: LEFT FIRST, THEN RIGHT)
+static Node delete(Node root, int key) {
+    if (root == null)
+        return root;
 
-        if (key < root.key)
-            root.left = delete(root.left, key);
-        else if (key > root.key)
-            root.right = delete(root.right, key);
-        else {
-            if ((root.left == null) || (root.right == null)) {
-                Node temp = (root.left != null) ? root.left : root.right;
+    // STEP 1: NORMAL BST DELETE
+    if (key < root.key)
+        root.left = delete(root.left, key);
+    else if (key > root.key)
+        root.right = delete(root.right, key);
+    else {
+        // NODE FOUND
 
-                if (temp == null)
-                    root = null;
-                else
-                    root = temp;
+        // Case 1: one child or no child
+        if (root.left == null || root.right == null) {
+            Node temp = (root.left != null) ? root.left : root.right;
+
+            if (temp == null) {
+                root = null;
             } else {
-                Node temp = minValueNode(root.right);
-                root.key = temp.key;
-                root.right = delete(root.right, temp.key);
+                root = temp;
             }
         }
+        // Case 2: two children → APPLY DRIFT RULE
+        else {
+            // PRIORITY: LEFT SUBTREE → get MAX (predecessor)
+            Node temp = maxValueNode(root.left);
 
-        if (root == null)
-            return root;
+            // Replace root with predecessor
+            root.key = temp.key;
 
-        root.height = max(height(root.left), height(root.right)) + 1;
-
-        int balance = getBalance(root);
-
-        // LL
-        if (balance > 1 && getBalance(root.left) >= 0)
-            return rightRotate(root);
-
-        // LR
-        if (balance > 1 && getBalance(root.left) < 0) {
-            root.left = leftRotate(root.left);
-            return rightRotate(root);
+            // Delete the predecessor node
+            root.left = delete(root.left, temp.key);
         }
-
-        // RR
-        if (balance < -1 && getBalance(root.right) <= 0)
-            return leftRotate(root);
-
-        // RL
-        if (balance < -1 && getBalance(root.right) > 0) {
-            root.right = rightRotate(root.right);
-            return leftRotate(root);
-        }
-
-        return root;
     }
+
+    // If tree had only one node
+    if (root == null)
+        return root;
+
+    // STEP 2: UPDATE HEIGHT
+    root.height = 1 + max(height(root.left), height(root.right));
+
+    // STEP 3: CHECK BALANCE
+    int balance = getBalance(root);
+
+    // STEP 4: AVL ROTATIONS (same as before)
+
+    // LL
+    if (balance > 1 && getBalance(root.left) >= 0)
+        return rightRotate(root);
+
+    // LR
+    if (balance > 1 && getBalance(root.left) < 0) {
+        root.left = leftRotate(root.left);
+        return rightRotate(root);
+    }
+
+    // RR
+    if (balance < -1 && getBalance(root.right) <= 0)
+        return leftRotate(root);
+
+    // RL
+    if (balance < -1 && getBalance(root.right) > 0) {
+        root.right = rightRotate(root.right);
+        return leftRotate(root);
+    }
+
+    return root;
+}
 
     // TRAVERSALS
     static void inorder(Node root) {
